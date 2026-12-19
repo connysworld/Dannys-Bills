@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' data: blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Meine Rechnungen</title>
+<meta name="description" content="Kassenbons und Rechnungen fotografieren, sammeln, durchsuchen und als PDF teilen.">
+<meta name="theme-color" content="#bfe3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#123441" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Rechnungen">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+  <div class="htop">
+    <h1>Meine Rechnungen</h1>
+    <button class="iconbtn" id="t-settings" aria-label="Einstellungen und Sicherung">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </div>
+  <div class="sum">
+    <div><b id="h-total">0,00 €</b><span>gesamt ausgegeben</span></div>
+    <div><b id="h-count">0</b><span>Rechnungen</span></div>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <div class="banner" id="install-banner" hidden>
+    <p id="install-text"></p>
+    <button id="install-close" aria-label="Hinweis schließen">×</button>
+  </div>
+  <div class="banner" id="backup-banner" hidden>
+    <p>Deine Rechnungen sind nur auf diesem Gerät gespeichert. Mach ab und zu eine <a href="#" id="backup-link">Sicherung</a>.</p>
+    <button id="backup-close" aria-label="Hinweis schließen">×</button>
+  </div>
+
+  <div id="v-list">
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg>
+      <input id="q" type="search" placeholder="Suchen: Gegenstand oder Geschäft" autocomplete="off" aria-label="Suchen">
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="meta"><span id="m-count"></span><span id="m-sum"></span></div>
+    <div class="list" id="list"></div>
+    <div class="actions" id="list-export" hidden>
+      <button class="btn ghost" id="exp-list-pdf">Liste als PDF</button>
+      <button class="btn ghost" id="exp-list-csv">Liste als Tabelle (CSV)</button>
+    </div>
+  </div>
+
+  <div id="v-stats" hidden>
+    <div class="stat-big"><span>Insgesamt ausgegeben</span><b id="s-total">0,00 €</b></div>
+    <div class="grid3">
+      <div class="tile"><b id="s-month">0 €</b><span>dieser Monat</span></div>
+      <div class="tile"><b id="s-year">0 €</b><span>dieses Jahr</span></div>
+      <div class="tile"><b id="s-avg">0 €</b><span>pro Rechnung</span></div>
+    </div>
+    <section>
+      <h2>Pro Geschäft</h2>
+      <div class="seg" id="seg">
+        <button class="chip" data-p="all" aria-pressed="true">Gesamt</button>
+        <button class="chip" data-p="year" aria-pressed="false">Dieses Jahr</button>
+        <button class="chip" data-p="month" aria-pressed="false">Dieser Monat</button>
+      </div>
+      <div class="bars" id="bars"></div>
+    </section>
+    <section>
+      <h2>Letzte 12 Monate</h2>
+      <div class="months" id="months"></div>
+    </section>
+  </div>
+</main>
+
+<nav><div class="wrap">
+  <button class="tab" id="t-list" aria-current="true">Liste</button>
+  <button class="btn add" id="t-add">+ Rechnung</button>
+  <button class="tab" id="t-stats" aria-current="false">Statistik</button>
+</div></nav>
+
+<!-- Formular -->
+<div class="sheet" id="sh-form" role="dialog" aria-modal="true" aria-labelledby="f-title">
+  <form class="panel" id="form" novalidate>
+    <div class="phead"><h2 id="f-title">Neue Rechnung</h2><button type="button" class="x" data-close aria-label="Schließen">×</button></div>
+    <div class="photo">
+      <img id="f-prev" alt="Foto der Rechnung" hidden>
+      <div class="btns">
+        <button type="button" class="btn" id="f-cam">Foto aufnehmen</button>
+        <button type="button" class="btn alt" id="f-gal">Aus Fotos wählen</button>
+      </div>
+      <input type="file" id="f-file-cam" accept="image/*" capture="environment" hidden>
+      <input type="file" id="f-file-gal" accept="image/*" hidden>
+      <button type="button" class="btn ghost" id="f-scan" hidden>Felder automatisch ausfüllen</button>
+      <div class="progress" id="f-prog" hidden><i></i></div>
+      <p class="hint" id="f-scan-hint" hidden></p>
+    </div>
+    <label for="f-store">Geschäft</label>
+    <input class="field" id="f-store" list="stores" placeholder="z. B. MediaMarkt" autocomplete="off">
+    <datalist id="stores"></datalist>
+    <label for="f-items">Gegenstände</label>
+    <textarea class="field" id="f-items" placeholder="z. B. Kopfhörer, Ladekabel"></textarea>
+    <div class="row2">
+      <div><label for="f-amount">Betrag (€)</label><input class="field" id="f-amount" inputmode="decimal" placeholder="0,00"></div>
+      <div><label for="f-date">Datum</label><input class="field" id="f-date" type="date"></div>
+    </div>
+    <label for="f-note">Notiz (z. B. Garantie bis)</label>
+    <input class="field" id="f-note" placeholder="optional">
+    <div class="actions">
+      <button type="submit" class="btn" id="f-save">Speichern</button>
+      <button type="button" class="btn ghost" data-close>Abbrechen</button>
+    </div>
+  </form>
+</div>
+
+<!-- Detail -->
+<div class="sheet" id="sh-detail" role="dialog" aria-modal="true" aria-labelledby="d-title">
+  <div class="panel">
+    <div class="phead"><h2 id="d-title"></h2><button type="button" class="x" data-close aria-label="Schließen">×</button></div>
+    <img class="big-photo" id="d-img" alt="Foto der Rechnung">
+    <dl id="d-dl"></dl>
+    <h3 style="font-size:18px;margin-top:8px">Teilen und drucken</h3>
+    <p class="hint">„Als PDF teilen“ öffnet das Teilen-Menü des Handys: dort WhatsApp, Mail, Dateien oder Drucken wählen.</p>
+    <div class="share">
+      <button class="btn" id="d-pdf">Als PDF teilen</button>
+      <button class="btn alt" id="d-jpg">Foto teilen</button>
+      <a class="btn alt" id="d-mail" href="#">E-Mail (Text)</a>
+      <a class="btn alt" id="d-wa" href="#" target="_blank" rel="noopener">WhatsApp (Text)</a>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" id="d-edit">Bearbeiten</button>
+      <button class="btn danger" id="d-del">Löschen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Einstellungen -->
+<div class="sheet" id="sh-settings" role="dialog" aria-modal="true" aria-labelledby="st-title">
+  <div class="panel">
+    <div class="phead"><h2 id="st-title">Einstellungen</h2><button type="button" class="x" data-close aria-label="Schließen">×</button></div>
+    <div class="setlist">
+      <div class="card">
+        <h3>Sicherung</h3>
+        <p style="margin:0">Alle Rechnungen samt Fotos werden nur auf diesem Gerät gespeichert. Mit einer Sicherungsdatei kannst du sie auf ein neues Handy übertragen oder nach dem Löschen wiederherstellen.</p>
+        <p class="hint" id="st-last"></p>
+      </div>
+      <button class="btn" id="st-export">Sicherung erstellen</button>
+      <button class="btn alt" id="st-import">Sicherung wiederherstellen</button>
+      <input type="file" id="st-file" accept=".json,application/json" hidden>
+      <div class="card" id="st-install">
+        <h3>Als App installieren</h3>
+        <p style="margin:0"><b>iPhone (Safari):</b></p>
+        <ol><li>Unten auf das Teilen-Symbol tippen</li><li>„Zum Home-Bildschirm“ wählen</li></ol>
+        <p style="margin:8px 0 0"><b>Android (Chrome):</b></p>
+        <ol><li>Oben rechts auf ⋮ tippen</li><li>„App installieren“ oder „Zum Startbildschirm hinzufügen“</li></ol>
+        <button class="btn alt" id="st-install-btn" style="margin-top:10px;width:100%" hidden>Jetzt installieren</button>
+      </div>
+      <div class="card"><h3>Speicher</h3><p style="margin:0" id="st-storage">–</p></div>
+      <button class="btn danger" id="st-wipe">Alle Rechnungen löschen</button>
+      <p class="hint" style="text-align:center">Meine Rechnungen · Version <span id="st-ver"></span></p>
+    </div>
+  </div>
+</div>
+
+<!-- Bestätigen -->
+<div class="sheet" id="sh-confirm" role="dialog" aria-modal="true" aria-labelledby="c-title">
+  <div class="panel">
+    <h2 style="font-size:24px" id="c-title">Rechnung löschen?</h2>
+    <p id="c-text">Das Foto und die Angaben werden endgültig entfernt.</p>
+    <div class="actions">
+      <button class="btn danger" id="c-yes">Ja, löschen</button>
+      <button class="btn ghost" data-close>Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Datei fertig zum Teilen (falls das Handy einen zweiten Tipp verlangt) -->
+<div class="sheet" id="sh-ready" role="dialog" aria-modal="true" aria-labelledby="r-title">
+  <div class="panel">
+    <h2 style="font-size:24px" id="r-title">Datei ist fertig</h2>
+    <p id="r-name" style="overflow-wrap:anywhere"></p>
+    <div class="actions">
+      <button class="btn" id="r-share">Teilen</button>
+      <button class="btn alt" id="r-dl">Herunterladen</button>
+      <button class="btn ghost" data-close>Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="db.js"></script>
+<script src="ocr.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
